@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 
-type IconName = 'overview' | 'products' | 'users' | 'roles' | 'customers' | 'workOrders' | 'jobWork' | 'inHouse' | 'jobInventory' | 'houseInventory' | 'profile' | 'lock' | 'logout' | 'chevron' | 'arrow' | 'edit' | 'delete';
+type IconName = 'stages' | 'overview' | 'products' | 'users' | 'roles' | 'customers' | 'workOrders' | 'jobWork' | 'inHouse' | 'jobInventory' | 'houseInventory' | 'profile' | 'lock' | 'logout' | 'chevron' | 'arrow' | 'edit' | 'delete';
 
 const paths: Record<IconName, ReactNode> = {
+  stages: <><path d="M5 5h14M5 12h14M5 19h14M12 5v14" /><circle cx="5" cy="5" r="2" /><circle cx="19" cy="12" r="2" /><circle cx="5" cy="19" r="2" /></>,
   overview: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
   products: <><path d="M4 4h16v16H4zM4 10h16M10 10v10M8 7h2M14 7h2M14 14h3M14 17h3" /></>,
   users: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,

@@ -22,7 +22,9 @@ When hosting the built frontend, configure the web server to return `frontend/di
 
 1. Add a customer in **Customers** and an **In House** tube product in **Product Master**.
 2. Add a **Work Order** under **In House** with that customer, product, order number, and ordered tube count in nos. Its open quantity appears under **Pending work orders** in In House inventory.
-3. Open **Track** on the order to record slug purchases and slug use in kg. Record tubes produced at **Extrusion** in nos, then record each completed transfer to **Annealing**, **Lacquering**, **Printing**, and **Latexing**. Dispatch is allowed only from Latexing. The order closes when all ordered tubes are dispatched.
+3. Open **In House → Production Stages** to record slug purchases and slug use in kg. Select **Update stages** for the order. Record tubes produced at **Extrusion** in nos, then record each completed transfer to **Annealing**, **Lacquering**, **Printing**, and **Latexing**. Dispatch is allowed only from Latexing. The order closes when all ordered tubes are dispatched.
+
+**Work Orders** handles creating and editing customer orders. Its Details dialog links to the matching order in **Production Stages**, where stage balances, daily updates, and activity history are managed.
 
 Each stage card shows tubes currently waiting at that stage, not a cumulative production total. A transfer subtracts from the previous stage and adds to the next. The overview shows stage totals across visible orders and the latest updates with the user and time; these views refresh every 30 seconds. The order's activity history retains every update. Older production entries are treated as finished tubes so existing order balances remain valid.
 

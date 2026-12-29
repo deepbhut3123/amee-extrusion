@@ -7,7 +7,7 @@ export default function Header({ current, onLogout, navigationToggle }: { curren
   const [open, setOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
-  const title = location.pathname === '/profile' ? 'My profile' : location.pathname === '/products' ? 'Product Master' : location.pathname === '/customers' ? 'Customers' : location.pathname === '/in-house/work-orders' ? 'Work Orders' : location.pathname === '/users' ? 'Users' : location.pathname === '/roles' ? 'Roles & permissions' : location.pathname.startsWith('/job-work/') ? 'Job work inventory' : location.pathname.startsWith('/in-house/') ? 'In-house inventory' : 'Overview';
+  const title = location.pathname === '/in-house/production-stages' ? 'Production Stages' : location.pathname === '/profile' ? 'My profile' : location.pathname === '/products' ? 'Product Master' : location.pathname === '/customers' ? 'Customers' : location.pathname === '/in-house/work-orders' ? 'Work Orders' : location.pathname === '/users' ? 'Users' : location.pathname === '/roles' ? 'Roles & permissions' : location.pathname.startsWith('/job-work/') ? 'Job work inventory' : location.pathname.startsWith('/in-house/') ? 'In-house inventory' : 'Overview';
 
   useEffect(() => {
     if (!open) return;

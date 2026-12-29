@@ -159,6 +159,8 @@ td strong { color: #263145; }
 .inventory-order-link:hover { text-decoration: underline; }
 .work-orders-table { min-width: 1500px; }
 .work-orders-table th, .work-orders-table td { white-space: nowrap; }
+.order-list-table { min-width: 900px; }
+.order-list-table th, .order-list-table td { white-space: nowrap; }
 .stage-number { font-variant-numeric: tabular-nums; font-weight: 700; }
 .stage-summary .card-heading { margin-bottom: 17px; }
 .stage-summary .card-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }

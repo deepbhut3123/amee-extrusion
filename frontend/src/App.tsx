@@ -101,7 +101,8 @@ export default function App() {
       <Route path="/products" element={current && (allowed('jobWork') || allowed('inHouse')) ? <ProductMasterPage current={current} /> : <Navigate to="/" replace />} />
       <Route path="/customers" element={current && allowed('customers') ? <CustomersPage current={current} /> : <Navigate to="/" replace />} />
       <Route path="/work-orders" element={<Navigate to="/in-house/work-orders" replace />} />
-      <Route path="/in-house/work-orders" element={current && allowed('workOrders') ? <WorkOrdersPage current={current} /> : <Navigate to="/" replace />} />
+      <Route path="/in-house/production-stages" element={current && allowed('workOrders') ? <WorkOrdersPage key="production" current={current} production /> : <Navigate to="/" replace />} />
+      <Route path="/in-house/work-orders" element={current && allowed('workOrders') ? <WorkOrdersPage key="orders" current={current} /> : <Navigate to="/" replace />} />
       <Route path="/users" element={current && allowed('users') ? <UsersPage current={current} onAuthChanged={() => void refreshCurrent()} /> : <Navigate to="/" replace />} />
       <Route path="/roles" element={current && catalog && allowed('roles') ? <RolesPage current={current} catalog={catalog} onAuthChanged={() => void refreshCurrent()} /> : <Navigate to="/" replace />} />
       <Route path="/job-work" element={<Navigate to="/job-work/inventory" replace />} />

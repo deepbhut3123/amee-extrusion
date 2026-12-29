@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { can, message } from '../access';
 import { api, json } from '../api';
 import ActionIconButton from '../components/ActionIconButton';
@@ -27,7 +27,8 @@ const statusLabel = (status: WorkOrder['status']) => status === 'inProgress' ? '
 const isSlugActivity = (type: WorkOrderMovementType) => type === 'slugPurchase' || type === 'slugConsumption';
 const total = (orders: WorkOrder[], getValue: (order: WorkOrder) => number) => orders.reduce((sum, order) => sum + getValue(order), 0);
 
-export default function WorkOrdersPage({ current }: { current: CurrentUser }) {
+export default function WorkOrdersPage({ current, production = false }: { current: CurrentUser; production?: boolean }) {
+  const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState<WorkOrder[]>([]);
   const [customers, setCustomers] = useState<{ id: string; name: string }[]>([]);
   const [products, setProducts] = useState<WorkOrderProductOption[]>([]);
@@ -54,7 +55,7 @@ export default function WorkOrdersPage({ current }: { current: CurrentUser }) {
     try {
       const next = await api<WorkOrder[]>('/work-orders');
       setOrders(next);
-      setSelected((previous) => previous ? next.find((order) => order.id === previous.id) ?? null : null);
+      setSelected((previous) => previous ? next.find((order) => order.id === previous.id) ?? null : production && searchParams.get('order') ? next.find((order) => order.id === searchParams.get('order')) ?? null : null);
       setError('');
     }
     catch (reason) { setError(message(reason)); }
@@ -121,12 +122,12 @@ export default function WorkOrdersPage({ current }: { current: CurrentUser }) {
   const availableNos = selected && previousStage ? selected.stageStock[previousStage] : selected && activityType === 'dispatch' ? selected.readyNos : null;
 
   return <div className="content-grid work-orders-page">
-    <div className="section-heading"><h1>Work Orders</h1><div className="heading-actions">{mayView && <span className="count-pill">{orders.length} orders</span>}{mayCreate && <button type="button" className="button primary" onClick={() => void openAdd()}>Add work order</button>}</div></div>
+    <div className="section-heading"><h1>{production ? 'Production Stages' : 'Work Orders'}</h1><div className="heading-actions">{mayView && <span className="count-pill">{orders.length} orders</span>}{!production && mayCreate && <button type="button" className="button primary" onClick={() => void openAdd()}>Add work order</button>}</div></div>
     <ToastMessage message={error} tone="error" onDismiss={() => setError('')} />
     <ToastMessage message={formError} tone="error" onDismiss={() => setFormError('')} />
     <ToastMessage message={notice} tone="success" onDismiss={() => setNotice('')} />
 
-    {mayView && <section className="card stage-summary">
+    {production && mayView && <section className="card stage-summary">
       <div className="card-heading"><div><h2>Tube stock by stage</h2><p>Current nos across work orders you can view. Transfers reduce the previous stage.</p></div></div>
       <div className="stage-summary-grid">
         {stages.map((stage) => <div className="stage-summary-item" key={stage}><span>{stageNames[stage]}</span><strong>{total(orders, (order) => order.stageStock[stage]).toLocaleString()}</strong><small>nos</small></div>)}
@@ -135,16 +136,16 @@ export default function WorkOrdersPage({ current }: { current: CurrentUser }) {
     </section>}
 
     {mayView && <section className="card inventory-card">
-      <div className="card-heading"><h2>Orders and stage balances</h2><label className="inventory-search"><span className="sr-only">Search work orders</span><input type="search" placeholder="Search order or customer" value={search} onChange={(event) => setSearch(event.target.value)} /></label></div>
-      <div className="table-wrap"><table className="work-orders-table"><thead><tr><th className="serial-column">Sr No.</th><th>Order</th><th>Customer</th><th>Product</th><th>Ordered</th><th>Pending</th>{stages.map((stage) => <th key={stage}>{stageNames[stage]}</th>)}<th>Dispatched</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-        {loading ? <tr><td colSpan={14} className="empty">Loading work orders…</td></tr> : filtered.length === 0 ? <tr><td colSpan={14} className="empty">{search ? 'No matching work orders.' : 'No work orders yet.'}</td></tr> : filtered.map((order, index) => {
+      <div className="card-heading"><h2>{production ? 'Stage balances' : 'Order list'}</h2><label className="inventory-search"><span className="sr-only">Search work orders</span><input type="search" placeholder="Search order or customer" value={search} onChange={(event) => setSearch(event.target.value)} /></label></div>
+      <div className="table-wrap"><table className={production ? 'work-orders-table' : 'order-list-table'}><thead><tr><th className="serial-column">Sr No.</th><th>Order</th><th>Customer</th><th>Product</th><th>Ordered</th><th>Pending</th>{production && stages.map((stage) => <th key={stage}>{stageNames[stage]}</th>)}<th>Dispatched</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        {loading ? <tr><td colSpan={production ? 14 : 9} className="empty">Loading work orders…</td></tr> : filtered.length === 0 ? <tr><td colSpan={production ? 14 : 9} className="empty">{search ? 'No matching work orders.' : 'No work orders yet.'}</td></tr> : filtered.map((order, index) => {
           const own = order.createdBy === current.id;
-          return <tr key={order.id}><td className="serial-column">{index + 1}</td><td><strong>{order.orderNo}</strong>{order.dueDate && <small className="table-subtext">Due {new Date(order.dueDate).toLocaleDateString()}</small>}</td><td>{order.customerName}</td><td><strong>{order.productName}</strong><small className="table-subtext">{order.productSku}</small></td><td>{order.orderedNos.toLocaleString()}</td><td><strong>{order.pendingNos.toLocaleString()}</strong></td>{stages.map((stage) => <td key={stage} className="stage-number">{order.stageStock[stage].toLocaleString()}</td>)}<td>{order.dispatchedNos.toLocaleString()}</td><td><span className={'order-status order-status-' + order.status}>{statusLabel(order.status)}</span></td><td><div className="row-actions"><button type="button" className="order-track-button" onClick={() => { setSelected(order); setActivityType('slugPurchase'); setActivityAmount(''); setFormError(''); }}>Track</button>{can(current, 'workOrders', 'update', own) && <ActionIconButton icon="edit" label="Edit" onClick={() => openEdit(order)} />}{can(current, 'workOrders', 'delete', own) && !order.movements.length && <ActionIconButton icon="delete" label="Delete" onClick={() => void remove(order)} />}</div></td></tr>;
+          return <tr key={order.id}><td className="serial-column">{index + 1}</td><td><strong>{order.orderNo}</strong>{order.dueDate && <small className="table-subtext">Due {new Date(order.dueDate).toLocaleDateString()}</small>}</td><td>{order.customerName}</td><td><strong>{order.productName}</strong><small className="table-subtext">{order.productSku}</small></td><td>{order.orderedNos.toLocaleString()}</td><td><strong>{order.pendingNos.toLocaleString()}</strong></td>{production && stages.map((stage) => <td key={stage} className="stage-number">{order.stageStock[stage].toLocaleString()}</td>)}<td>{order.dispatchedNos.toLocaleString()}</td><td><span className={'order-status order-status-' + order.status}>{statusLabel(order.status)}</span></td><td><div className="row-actions"><button type="button" className="order-track-button" onClick={() => { setSelected(order); setActivityType('slugPurchase'); setActivityAmount(''); setFormError(''); }}>{production ? 'Update stages' : 'Details'}</button>{!production && can(current, 'workOrders', 'update', own) && <ActionIconButton icon="edit" label="Edit" onClick={() => openEdit(order)} />}{!production && can(current, 'workOrders', 'delete', own) && !order.movements.length && <ActionIconButton icon="delete" label="Delete" onClick={() => void remove(order)} />}</div></td></tr>;
         })}
       </tbody></table></div>
     </section>}
 
-    {formOpen && <Modal title={editing ? 'Edit work order' : 'Add work order'} onClose={closeForm} wide>
+    {!production && formOpen && <Modal title={editing ? 'Edit work order' : 'Add work order'} onClose={closeForm} wide>
       <form className="field-grid" onSubmit={(event) => void submit(event)}>
         <label>Order number<input required maxLength={80} value={form.orderNo} onChange={(event) => setForm({ ...form, orderNo: event.target.value })} placeholder="e.g. WO-001" /></label>
         <label>Ordered tubes (nos)<input required type="number" min="1" step="1" value={form.orderedNos} onChange={(event) => setForm({ ...form, orderedNos: event.target.value })} /></label>
@@ -168,8 +169,8 @@ export default function WorkOrdersPage({ current }: { current: CurrentUser }) {
         <div><span>Ready to dispatch</span><strong>{selected.readyNos.toLocaleString()} nos</strong></div>
         <div><span>Dispatched</span><strong>{selected.dispatchedNos.toLocaleString()} nos</strong></div>
       </div>
-      <div className="stage-detail"><h3>Current tube stock</h3><div className="stage-detail-grid">{stages.map((stage) => <div key={stage}><span>{stageNames[stage]}</span><strong>{selected.stageStock[stage].toLocaleString()} nos</strong></div>)}</div></div>
-      {mayUpdateSelected && <form className="work-order-activity-form" onSubmit={(event) => void recordActivity(event)}>
+      {production && <div className="stage-detail"><h3>Current tube stock</h3><div className="stage-detail-grid">{stages.map((stage) => <div key={stage}><span>{stageNames[stage]}</span><strong>{selected.stageStock[stage].toLocaleString()} nos</strong></div>)}</div></div>}
+      {production && mayUpdateSelected && <form className="work-order-activity-form" onSubmit={(event) => void recordActivity(event)}>
         <h3>Record daily activity</h3><p>Enter the completed quantity for a stage. It moves from the previous stage into the selected stage.</p>
         <div className="work-order-activity-fields">
           <div className="select-field"><span className="select-field-label">Activity</span><SelectMenu label="Activity" value={activityType} options={activityOptions} onChange={(value) => { setActivityType(value as RecordableActivity); setActivityAmount(''); }} /></div>
@@ -179,7 +180,8 @@ export default function WorkOrdersPage({ current }: { current: CurrentUser }) {
         {availableNos !== null && <small className="field-help">{availableNos.toLocaleString()} nos available from {previousStage ? stageNames[previousStage] : 'Latexing'}.</small>}
         {activityType === 'extrusion' && <small className="field-help">Record slug use in kg separately. Tubes per kg can be added after the yield is known.</small>}
       </form>}
-      <div className="work-order-history"><h3>Daily activity history</h3>{selected.movements.length ? <ol>{[...selected.movements].reverse().map((movement, index) => <li key={movement.recordedAt + '-' + index}><strong>{activityLabels[movement.type]}</strong><span>{movement.amount.toLocaleString()} {isSlugActivity(movement.type) ? 'kg' : 'nos'}</span><small>by {movement.recordedByName ?? 'User'}</small><time>{new Date(movement.recordedAt).toLocaleString()}</time></li>)}</ol> : <p>No activity recorded yet.</p>}</div>
+      {production && <div className="work-order-history"><h3>Daily activity history</h3>{selected.movements.length ? <ol>{[...selected.movements].reverse().map((movement, index) => <li key={movement.recordedAt + '-' + index}><strong>{activityLabels[movement.type]}</strong><span>{movement.amount.toLocaleString()} {isSlugActivity(movement.type) ? 'kg' : 'nos'}</span><small>by {movement.recordedByName ?? 'User'}</small><time>{new Date(movement.recordedAt).toLocaleString()}</time></li>)}</ol> : <p>No activity recorded yet.</p>}</div>}
+      {!production && <div className="form-actions"><Link className="button primary" to={"/in-house/production-stages?order=" + selected.id}>Manage stages</Link></div>}
     </Modal>}
   </div>;
 }
