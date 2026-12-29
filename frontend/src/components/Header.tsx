@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import type { CurrentUser } from '../types';
 import Icon from './Icon';
 
-export default function Header({ current, onLogout }: { current: CurrentUser; onLogout: () => void }) {
+export default function Header({ current, onLogout, navigationToggle }: { current: CurrentUser; onLogout: () => void; navigationToggle?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -29,7 +29,7 @@ export default function Header({ current, onLogout }: { current: CurrentUser; on
   }, [open]);
 
   return <header className="topbar">
-    <div className="topbar-location"><span>Workspace</span><span className="topbar-separator">/</span><strong>{title}</strong></div>
+    <div className="topbar-leading">{navigationToggle}<div className="topbar-location"><span>Workspace</span><span className="topbar-separator">/</span><strong>{title}</strong></div></div>
     <div className="topbar-actions"><span className="workspace-status"><span />Signed in</span><div className="header-profile" ref={profileRef}>
       <button type="button" className="profile-trigger" aria-label={`Open profile menu for ${current.name}`} aria-expanded={open} aria-controls="profile-menu" onClick={() => setOpen(!open)}><span>{current.name.slice(0, 1).toUpperCase()}</span><Icon name="chevron" size={14} /></button>
       <div className="profile-menu" id="profile-menu" data-open={open} aria-hidden={!open} inert={!open}>
