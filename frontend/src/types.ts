@@ -16,11 +16,12 @@ export interface ProductOption { id: string; name: string; sku: string; unit: st
 export interface InventoryItem { id: string; kind: InventoryKind; productId: string; name: string; sku: string; unit: string; quantity: number; createdBy: string; }
 export interface Customer { id: string; name: string; phone: string; email: string; address: string; createdBy: string; }
 export interface WorkOrderProductOption { id: string; name: string; sku: string; kind: InventoryKind; }
-export type WorkOrderMovementType = 'slugPurchase' | 'slugConsumption' | 'production' | 'dispatch';
-export interface WorkOrderMovement { type: WorkOrderMovementType; amount: number; recordedAt: string; recordedBy: string; }
+export type ProductionStage = 'extrusion' | 'annealing' | 'lacquering' | 'printing' | 'latexing';
+export type WorkOrderMovementType = 'slugPurchase' | 'slugConsumption' | 'production' | ProductionStage | 'dispatch';
+export interface WorkOrderMovement { type: WorkOrderMovementType; amount: number; recordedAt: string; recordedBy: string; recordedByName: string; }
 export interface WorkOrder {
   id: string; orderNo: string; customerId: string; customerName: string; productId: string; productName: string; productSku: string; productUnit: string;
   kind: InventoryKind; orderedNos: number; dueDate: string | null; notes: string; movements: WorkOrderMovement[]; createdBy: string;
-  slugPurchasedKg: number; slugConsumedKg: number; slugBalanceKg: number; producedNos: number; dispatchedNos: number; readyNos: number; pendingNos: number;
+  slugPurchasedKg: number; slugConsumedKg: number; slugBalanceKg: number; stageStock: Record<ProductionStage, number>; producedNos: number; dispatchedNos: number; readyNos: number; pendingNos: number;
   status: 'pending' | 'inProgress' | 'completed';
 }

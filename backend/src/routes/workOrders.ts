@@ -5,6 +5,7 @@ import { actorOf, requireAuth } from '../auth.js';
 import { CustomerModel } from '../models/customer.js';
 import { InventoryItemModel } from '../models/inventoryItem.js';
 import { WorkOrderModel, type WorkOrderFields } from '../models/workOrder.js';
+import { UserModel } from '../models/user.js';
 import { canAccess } from '../permissions.js';
 import { movementError, orderProgress } from '../workOrderFlow.js';
 
@@ -22,15 +23,17 @@ const orderSchema = z.object({
 }).strict();
 const editSchema = orderSchema.pick({ orderNo: true, orderedNos: true, dueDate: true, notes: true }).partial().strict();
 const movementSchema = z.object({
-  type: z.enum(['slugPurchase', 'slugConsumption', 'production', 'dispatch']),
+  type: z.enum(['slugPurchase', 'slugConsumption', 'extrusion', 'annealing', 'lacquering', 'printing', 'latexing', 'dispatch']),
   amount: z.number().finite().positive(),
 }).strict();
 
 async function publicOrders(orders: Array<WorkOrderFields & { _id: unknown }>) {
   const customers = await CustomerModel.find({ _id: { $in: orders.map((order) => order.customerId) } }).select('name').lean();
   const products = await InventoryItemModel.find({ _id: { $in: orders.map((order) => order.productId) } }).select('name sku unit').lean();
+  const users = await UserModel.find({ _id: { $in: orders.flatMap((order) => order.movements.map((movement) => movement.recordedBy)) } }).select('name').lean();
   const customerNames = new Map(customers.map((customer) => [String(customer._id), customer.name]));
   const productNames = new Map(products.map((product) => [String(product._id), product]));
+  const userNames = new Map(users.map((user) => [String(user._id), user.name]));
   return orders.map((order) => {
     const product = productNames.get(String(order.productId));
     return {
@@ -38,7 +41,7 @@ async function publicOrders(orders: Array<WorkOrderFields & { _id: unknown }>) {
       customerId: String(order.customerId), customerName: customerNames.get(String(order.customerId)) ?? 'Unknown customer',
       productId: String(order.productId), productName: product?.name ?? 'Unknown product', productSku: product?.sku ?? '', productUnit: product?.unit ?? 'pcs',
       kind: order.kind, orderedNos: order.orderedNos, dueDate: order.dueDate, notes: order.notes,
-      movements: order.movements.map((movement) => ({ type: movement.type, amount: movement.amount, recordedAt: movement.recordedAt, recordedBy: String(movement.recordedBy) })),
+      movements: order.movements.map((movement) => ({ type: movement.type, amount: movement.amount, recordedAt: movement.recordedAt, recordedBy: String(movement.recordedBy), recordedByName: userNames.get(String(movement.recordedBy)) ?? 'Former user' })),
       createdBy: String(order.createdBy), ...orderProgress(order.orderedNos, order.movements),
     };
   });
@@ -114,7 +117,8 @@ workOrdersRouter.post('/:id/movements', async (request, response) => {
   const order = await WorkOrderModel.findOne({ _id: request.params.id, kind: 'inHouse' });
   if (!order) { response.status(404).json({ error: 'Work order not found' }); return; }
   const actor = actorOf(request);
-  if (!canAccess(actor.permissions, 'workOrders', 'update', String(order.createdBy) === actor.id)) { response.status(403).json({ error: 'No permission to update this work order' }); return; }
+  const own = String(order.createdBy) === actor.id;
+  if (!canAccess(actor.permissions, 'workOrders', 'view', own) || !(canAccess(actor.permissions, 'workOrders', 'update', own) || canAccess(actor.permissions, 'inHouse', 'update', own))) { response.status(403).json({ error: 'No permission to record production activity' }); return; }
   const parsed = movementSchema.safeParse(request.body);
   if (!parsed.success) { response.status(400).json({ error: 'Enter a valid activity and amount' }); return; }
   const problem = movementError(parsed.data.type, parsed.data.amount, order.orderedNos, order.movements);

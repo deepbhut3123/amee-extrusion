@@ -1,7 +1,8 @@
 import { Schema, Types, model } from 'mongoose';
 import type { InventoryKind } from './inventoryItem.js';
 
-export type MovementType = 'slugPurchase' | 'slugConsumption' | 'production' | 'dispatch';
+export type ProductionStage = 'extrusion' | 'annealing' | 'lacquering' | 'printing' | 'latexing';
+export type MovementType = 'slugPurchase' | 'slugConsumption' | 'production' | ProductionStage | 'dispatch';
 export interface WorkOrderMovement {
   type: MovementType;
   amount: number;
@@ -21,7 +22,7 @@ export interface WorkOrderFields {
 }
 
 const movementSchema = new Schema<WorkOrderMovement>({
-  type: { type: String, enum: ['slugPurchase', 'slugConsumption', 'production', 'dispatch'], required: true },
+  type: { type: String, enum: ['slugPurchase', 'slugConsumption', 'production', 'extrusion', 'annealing', 'lacquering', 'printing', 'latexing', 'dispatch'], required: true },
   amount: { type: Number, required: true, min: 0 },
   recordedAt: { type: Date, required: true, default: Date.now },
   recordedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },

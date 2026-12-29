@@ -27,7 +27,7 @@ export const menuCatalog: { key: Resource; label: string; description: string }[
   { key: 'users', label: 'Users', description: 'Manage team accounts and role assignments' },
   { key: 'roles', label: 'Roles', description: 'Manage roles and their permission sets' },
   { key: 'customers', label: 'Customers', description: 'Manage customer records' },
-  { key: 'workOrders', label: 'Work Orders', description: 'Track orders, slug purchases, production, and dispatch' },
+  { key: 'workOrders', label: 'Work Orders', description: 'Track orders, slug kg, tube stages, and dispatch' },
   { key: 'jobWork', label: 'Job work inventory', description: 'Manage stock received for job work' },
   { key: 'inHouse', label: 'In-house inventory', description: 'Manage stock held in house' },
 ];

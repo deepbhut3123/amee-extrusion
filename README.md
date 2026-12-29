@@ -22,7 +22,11 @@ When hosting the built frontend, configure the web server to return `frontend/di
 
 1. Add a customer in **Customers** and an **In House** tube product in **Product Master**.
 2. Add a **Work Order** under **In House** with that customer, product, order number, and ordered tube count in nos. Its open quantity appears under **Pending work orders** in In House inventory.
-3. Open **Track** on the order to record slug purchases and slug use in kg, then tube production and dispatch in nos. The order shows purchased and remaining slugs, produced and ready tubes, dispatched tubes, and the remaining customer order. It closes when all ordered tubes are dispatched.
+3. Open **Track** on the order to record slug purchases and slug use in kg. Record tubes produced at **Extrusion** in nos, then record each completed transfer to **Annealing**, **Lacquering**, **Printing**, and **Latexing**. Dispatch is allowed only from Latexing. The order closes when all ordered tubes are dispatched.
+
+Each stage card shows tubes currently waiting at that stage, not a cumulative production total. A transfer subtracts from the previous stage and adds to the next. The overview shows stage totals across visible orders and the latest updates with the user and time; these views refresh every 30 seconds. The order's activity history retains every update. Older production entries are treated as finished tubes so existing order balances remain valid.
+
+To let staff enter daily stock updates, give their role **Work Orders: View and All** plus **In House: View, All, and Update** in Roles & permissions. They can then record activity on every visible work order and update In House inventory quantities. Grant **Work Orders: Update** only to staff who should also edit order details. The Administrator role can see and update all orders.
 
 The portal does not estimate tubes from kg yet. Record actual kg and nos for now; a kg-to-nos conversion can be added when the yield per kg is known. Pending work orders are demand records and do not add stock to the existing inventory quantity field.
 
@@ -73,7 +77,7 @@ npm.cmd run test
 | PATCH, DELETE | `/api/customers/:id` | Update or delete a customer |
 | GET, POST | `/api/work-orders` | List or create work orders |
 | PATCH, DELETE | `/api/work-orders/:id` | Update or delete a work order |
-| POST | `/api/work-orders/:id/movements` | Record a slug purchase, slug use, production, or dispatch |
+| POST | `/api/work-orders/:id/movements` | Record slug kg, tube stage transfers, or dispatch nos |
 | GET | `/api/work-orders/pending/in-house` | Open orders in In House inventory |
 
 All management endpoints require login, and the server checks permissions for each operation.
