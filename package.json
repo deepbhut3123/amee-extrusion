@@ -1,0 +1,19 @@
+{
+  "name": "amee-extrusion",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["backend", "frontend"],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w @amee/backend\" \"npm run dev -w @amee/frontend\"",
+    "build": "npm run build -w @amee/backend && npm run build -w @amee/frontend",
+    "typecheck": "npm run typecheck -w @amee/backend && npm run typecheck -w @amee/frontend",
+    "test": "npm run build && node scripts/run-tests.mjs backend && npm run test -w @amee/frontend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}
